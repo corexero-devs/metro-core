@@ -8,26 +8,42 @@ import platform.CoreGraphics.CGBitmapContextCreateImage
 import platform.CoreGraphics.CGColorSpaceCreateDeviceRGB
 import platform.CoreGraphics.CGImageAlphaInfo
 import platform.UIKit.UIActivityViewController
+import platform.UIKit.UIApplication
 import platform.UIKit.UIImage
 import platform.UIKit.UIViewController
+import platform.UIKit.UIWindow
+import platform.UIKit.UIWindowScene
 
-actual class IntentUtils(
-    private val uiViewController: UIViewController
-) {
+actual class IntentUtils {
 
     actual fun onShareMetroRoute(imageBitmap: ImageBitmap) {
+        val presenter = topViewController() ?: return
         convertImageBitmapToUIImage(imageBitmap)?.let { uiImage ->
             val activityVC = UIActivityViewController(
                 activityItems = listOf(uiImage),
                 applicationActivities = null
             )
-            uiViewController.presentViewController(
+            presenter.presentViewController(
                 activityVC,
                 true,
                 null
             )
         }
+    }
 
+    private fun topViewController(): UIViewController? {
+        val app = UIApplication.sharedApplication
+        val keyWindow = app.connectedScenes
+            .filterIsInstance<UIWindowScene>()
+            .flatMap { it.windows.filterIsInstance<UIWindow>() }
+            .firstOrNull { it.isKeyWindow() }
+            ?: app.keyWindow
+
+        var top = keyWindow?.rootViewController
+        while (top?.presentedViewController != null) {
+            top = top.presentedViewController
+        }
+        return top
     }
 
     @OptIn(ExperimentalForeignApi::class)
